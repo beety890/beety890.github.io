@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <!-- 关键：添加视口元标签，让页面感知 iframe 容器的宽度 -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>预制菜分类测试</title>
+    <style>
+        /* 简约核心样式 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Arial", "Microsoft YaHei", sans-serif;
+        }
+        .quiz-box {
+            /* 改为宽度 100%，由 iframe 容器控制最大宽度 */
+            width: 100%;
+            margin: 15px auto; /* 缩小上下边距，适配小容器 */
+            padding: 15px;     /* 缩小内边距 */
+            border-radius: 6px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+        }
+        .quiz-title {
+            /* 字体大小：最小14px，最大20px，中间按视口宽度3%缩放 */
+            font-size: clamp(14px, 3vw, 20px);
+            color: #333;
+            margin-bottom: 15px;
+            line-height: 1.5;
+        }
+        .option-item {
+            display: flex;
+            align-items: center;
+            margin: 8px 0;   /* 缩小上下间距 */
+            padding: 8px 12px; /* 缩小内边距 */
+            border: 1px solid #eee;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .option-item:hover {
+            background-color: #f8f9fa;
+        }
+        .option-item.selected {
+            border-color: #2d8cf0;
+            background-color: #edf5ff;
+        }
+        .option-item input {
+            margin-right: 8px;
+            width: 14px; /* 缩小复选框 */
+            height: 14px;
+            cursor: pointer;
+        }
+        .option-text {
+            /* 选项文字：最小13px，最大16px，中间按视口宽度2%缩放 */
+            font-size: clamp(13px, 2vw, 16px);
+            color: #444;
+            line-height: 1.4;
+        }
+        #submit-btn {
+            width: 100%;
+            height: 36px; /* 缩小按钮高度 */
+            margin-top: 15px;
+            background-color: #2d8cf0;
+            color: #fff;
+            border: none;
+            border-radius: 4px;
+            /* 按钮文字：最小14px，最大16px，中间按视口宽度2%缩放 */
+            font-size: clamp(14px, 2vw, 16px);
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        #submit-btn:hover {
+            background-color: #1d73d1;
+        }
+        #submit-btn:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+        .result-area {
+            margin-top: 15px;
+            padding: 12px;
+            border-radius: 4px;
+            /* 结果文字：最小13px，最大16px，中间按视口宽度2%缩放 */
+            font-size: clamp(13px, 2vw, 16px);
+            line-height: 1.5;
+        }
+        .correct-hint {
+            color: #00865e;
+            background-color: #f0fdf4;
+            border: 1px solid #bbf7d0;
+        }
+        .wrong-hint {
+            color: #c5221f;
+            background-color: #fee2e2;
+            border: 1px solid #fecdd3;
+        }
+        .correct-tag {
+            display: inline-block;
+            margin-left: 6px;
+            padding: 1px 4px; /* 缩小标签内边距 */
+            background-color: #00865e;
+            color: #fff;
+            /* 标签文字：最小10px，最大12px，中间按视口宽度1.5%缩放 */
+            font-size: clamp(10px, 1.5vw, 12px);
+            border-radius: 2px;
+        }
+    </style>
+</head>
+<body>
+    <div class="quiz-box">
+        <!-- 题目 -->
+        <div class="quiz-title">你认为以下哪些食品属于预制菜？（可多选）</div>
+        
+        <!-- 选项 -->
+        <div class="option-list">
+            <label class="option-item">
+                <input type="checkbox" name="preMadeFood" value="1" class="option-checkbox">
+                <span class="option-text">1. 即烹食品（小酥肉、酸菜鱼等，经过调味、预炸等工序，需要入锅烹饪）</span>
+            </label>
+            <label class="option-item">
+                <input type="checkbox" name="preMadeFood" value="2" class="option-checkbox">
+                <span class="option-text">2. 即热食品（速冻水饺、便利店快餐等，需要加热食用）</span>
+            </label>
+            <label class="option-item">
+                <input type="checkbox" name="preMadeFood" value="3" class="option-checkbox">
+                <span class="option-text">3. 即食食品（八宝粥、罐头、即食卤菜等，开袋即食）</span>
+            </label>
+            <label class="option-item">
+                <input type="checkbox" name="preMadeFood" value="4" class="option-checkbox">
+                <span class="option-text">4. 即配食品（沙拉、免洗蔬菜等，经过筛选、清洗、分切、封装）</span>
+            </label>
+            <label class="option-item">
+                <input type="checkbox" name="preMadeFood" value="5" class="option-checkbox">
+                <span class="option-text">5. 以上都不是</span>
+            </label>
+        </div>
+        
+        <!-- 提交按钮 -->
+        <button id="submit-btn">提交答案</button>
+        
+        <!-- 结果显示区 -->
+        <div class="result-area" style="display: none;"></div>
+    </div>
+
+    <script>
+        // 核心交互逻辑（与原代码一致，无需修改）
+        const checkboxes = document.querySelectorAll('.option-checkbox');
+        const submitBtn = document.getElementById('submit-btn');
+        const resultArea = document.querySelector('.result-area');
+        const correctAnswers = ['1', '2', '3', '4']; // 正确选项值（前4个）
+
+        // 选项选中状态同步（点击选项文字也能选中复选框）
+        document.querySelectorAll('.option-item').forEach(item => {
+            item.addEventListener('click', function() {
+                const checkbox = this.querySelector('.option-checkbox');
+                checkbox.checked = !checkbox.checked;
+                this.classList.toggle('selected', checkbox.checked);
+            });
+        });
+
+        // 提交答案逻辑
+        submitBtn.addEventListener('click', function() {
+            // 1. 获取用户选中的选项
+            const userSelected = [];
+            checkboxes.forEach(checkbox => {
+                if (checkbox.checked) {
+                    userSelected.push(checkbox.value);
+                }
+            });
+
+            // 2. 验证是否选择（至少选1个）
+            if (userSelected.length === 0) {
+                showResult('请至少选择一个选项后再提交！', 'wrong');
+                return;
+            }
+
+            // 3. 对比正确答案（排序后比较，避免顺序影响）
+            const isAllCorrect = JSON.stringify(userSelected.sort()) === JSON.stringify(correctAnswers.sort());
+
+            // 4. 显示结果
+            if (isAllCorrect) {
+                showResult('回答正确！前4个选项（即烹、即热、即食、即配食品）均属于预制菜，它们通过提前加工降低了后续烹饪/食用的复杂度。', 'correct');
+            } else {
+                // 找出用户漏选/错选的选项
+                const missingCorrect = correctAnswers.filter(ans => !userSelected.includes(ans));
+                const wrongSelected = userSelected.filter(ans => !correctAnswers.includes(ans));
+                let hintText = '回答不完全正确哦～<br>';
+                
+                if (missingCorrect.length > 0) {
+                    hintText += `漏选了正确选项：${missingCorrect.map(num => '第' + num + '项').join('、')}<br>`;
+                }
+                if (wrongSelected.length > 0) {
+                    hintText += `错选了选项：${wrongSelected.map(num => '第' + num + '项').join('、')}（"以上都不是"不属于正确答案）<br>`;
+                }
+                hintText += '正确答案：第1、2、3、4项（即烹、即热、即食、即配食品均为预制菜）';
+                
+                showResult(hintText, 'wrong');
+            }
+
+            // 5. 提交后禁用选项和按钮（防止重复提交）
+            checkboxes.forEach(checkbox => {
+                checkbox.disabled = true;
+                checkbox.parentElement.style.pointerEvents = 'none';
+            });
+            submitBtn.disabled = true;
+        });
+
+        // 显示结果的工具函数
+        function showResult(text, type) {
+            resultArea.innerHTML = text;
+            resultArea.className = 'result-area ' + (type === 'correct' ? 'correct-hint' : 'wrong-hint');
+            resultArea.style.display = 'block';
+            
+            // 给正确选项添加“正确”标签
+            correctAnswers.forEach(ans => {
+                const correctOption = document.querySelector(`.option-checkbox[value="${ans}"]`).parentElement.querySelector('.option-text');
+                if (!correctOption.querySelector('.correct-tag')) {
+                    correctOption.innerHTML += '<span class="correct-tag">正确答案</span>';
+                }
+            });
+        }
+    </script>
+</body>
+</html>
